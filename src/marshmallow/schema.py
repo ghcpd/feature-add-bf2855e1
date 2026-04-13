@@ -1091,8 +1091,8 @@ class Schema(metaclass=SchemaMeta):
             field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(
                 field_name
             )
-        self.on_bind_field(field_name, field_obj)
         field_obj._bind_to_schema(field_name, self)
+        self.on_bind_field(field_name, field_obj)
 
     def _invoke_dump_processors(
         self, tag: str, data, *, many: bool, original_data=None
