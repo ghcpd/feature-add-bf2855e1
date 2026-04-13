@@ -1,0 +1,1445 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `f01328e4-1718-4549-84a9-01bea6051351`  
+> - **Started:** 4/13/2026, 6:03:21 AM  
+> - **Duration:** 1m 43s  
+> - **Exported:** 4/13/2026, 6:05:04 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_312a8337.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_312a8337.txt.**
+
+/tmp/prompt_312a8337.txt
+
+<details>
+<summary>74 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: marshmallow-code/marshmallow
+7. - Local repo: /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo  (read & edit files here)
+8. - Docker container: bugbash-ae0e816f  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading marshmallow to the latest version, my custom schema that uses `on_bind_field` to set up field metadata based on the parent schema is now broken.
+12. 
+13. I have a schema like this:
+14. 
+15. ```python
+16. from marshmallow import Schema, fields
+17. 
+18. class MySchema(Schema):
+19.     name = fields.Str()
+20.     email = fields.Email()
+21. 
+22.     def on_bind_field(self, field_name, field_obj):
+23.         # Tag each field with which schema it belongs to
+24.         field_obj.metadata = {
+25.             **field_obj.metadata,
+26.             'owner': field_obj.parent.__class__.__name__
+27.         }
+28. ```
+29. 
+30. This was working fine before the upgrade. Now I get an `AttributeError` because `field_obj.parent` is `None` inside the `on_bind_field` hook. I rely on `parent` being available there so I can make decisions based on the schema that owns the field.
+31. 
+32. Similarly, `field_obj.name` and `field_obj.root` are also `None` when `on_bind_field` is called, which breaks a few other patterns I had.
+33. 
+34. I'm not sure what changed, but it seems like the field isn't fully "connected" to the schema by the time `on_bind_field` fires anymore. Maybe something changed in the initialization order? Or maybe it's a Python version thing — I'm on 3.10.
+35. 
+36. This is a pretty fundamental contract that I think many users depend on. The docs say `on_bind_field` is a hook to modify a field when it is bound to the schema, so I'd expect the field to actually be bound (with parent set) at that point.
+37. 
+38. Environment:
+39. - marshmallow latest (just upgraded)
+40. - Python 3.10.12
+41. - Ubuntu 22.04
+42. 
+43. ## Setup (if needed)
+44. ```bash
+45. docker exec bugbash-ae0e816f bash -c "cd /repo && pip install -e '.[dev]'"
+46. ```
+47. 
+48. ## Testing
+49. Files are bind-mounted — edits in /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo are immediately visible
+50. in the container. No sync step is needed.
+51. ```bash
+52. docker exec bugbash-ae0e816f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+53. ```
+54. 
+55. ## Workflow
+56. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo.
+57. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+58. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+59.    - The test should FAIL on the current code and PASS after your fix.
+60.    - Run the test to confirm it fails.
+61. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo.
+62. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+63.    docker exec bugbash-ae0e816f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+64. 6. **Iterate** until all tests pass.
+65. 7. **Remove Your Verification Test**: Revert ALL test changes.
+66.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo to revert each test file.
+67. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo && git diff` to output the final patch
+68.    (bug fix only, no test additions).
+69. 
+70. IMPORTANT:
+71. - Only modify files necessary to fix the bug.
+72. - The verification test is for development only — remove it before the final patch.
+73. - Ensure ALL existing tests still pass.
+74.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `bash`
+
+**Check repo status**
+
+$ git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### 💬 Copilot
+
+I’ve pinned the regression to the field binding path and am setting up a focused repro now.
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `sql`
+
+**Create task todos**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Create task todos",
+  "query": "CREATE TABLE IF NOT EXISTS todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT, status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);\nCREATE TABLE IF NOT EXISTS todo_deps (todo_id TEXT, depends_on TEXT, PRIMARY KEY (todo_id, depends_on));\nINSERT OR REPLACE INTO todos (id, title, description, status, updated_at) VALUES\n('investigate-bind-hook', 'Investigate bind hook regression', 'Inspect schema and field binding order and reproduce the reported on_bind_field regression.', 'in_progress', CURRENT_TIMESTAMP),\n('fix-bind-order', 'Fix field binding order', 'Patch marshmallow so parent/name/root are available during on_bind_field.', 'pending', CURRENT_TIMESTAMP),\n('validate-fix', 'Validate regression fix', 'Run targeted tests and ensure no regressions remain.', 'pending', CURRENT_TIMESTAMP);"
+}
+```
+
+</details>
+
+<details>
+<summary>7 lines</summary>
+
+```
+Executed 3 statement(s):
+
+1. CREATE
+   Schema operation completed successfully.
+
+2. CREATE
+   Schema operation completed successfully.
+
+3. INSERT
+   3 row(s) inserted. Last inserted row ID: 3.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "on_bind_field|_bind_to_schema|bind_to_schema|parent =|self\\.parent|root",
+  "path": "/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.{py}",
+  "-n": true,
+  "head_limit": 300
+}
+```
+
+</details>
+
+<details>
+<summary>27 lines</summary>
+
+```
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py:1070:    def on_bind_field(self, field_name: str, field_obj: Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py:1088:        # Apply field name converter before binding so that on_bind_field
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py:1094:        self.on_bind_field(field_name, field_obj)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py:1095:        field_obj._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:241:        self.parent: Field | Schema | None = None
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:243:        self.root: Schema | None = None
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:403:    def _bind_to_schema(self, field_name: str, parent: Schema | Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:410:        self.parent = self.parent or parent
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:412:        self.root = self.root or (
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:413:            self.parent.root if isinstance(self.parent, Field) else self.parent
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:490:            parent = fields.Nested(lambda: ParentSchema(only=("id",)), dump_only=True)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:619:            for field in getattr(self.root, option_name, set())
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:767:    def _bind_to_schema(self, field_name: str, parent: Schema | Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:768:        super()._bind_to_schema(field_name, parent)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:770:        self.inner._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:845:    def _bind_to_schema(self, field_name: str, parent: Schema | Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:846:        super()._bind_to_schema(field_name, parent)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:850:            new_field._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1273:    def _bind_to_schema(self, field_name, parent):
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1274:        super()._bind_to_schema(field_name, parent)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1277:            or getattr(self.root.opts, self.SCHEMA_OPTS_VAR_NAME)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1648:    def _bind_to_schema(self, field_name, parent):
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1649:        super()._bind_to_schema(field_name, parent)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1652:            self.value_field._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:1658:            self.key_field._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:2030:    def _bind_to_schema(self, field_name, parent):
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py:2041:        super()._bind_to_schema(field_name, parent)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py (lines 1-280)
+
+<details>
+<summary>280 lines</summary>
+
+```
+1. import datetime as dt
+2. import math
+3. import random
+4. from collections import OrderedDict
+5. from typing import NamedTuple, cast
+6. 
+7. import pytest
+8. import simplejson as json
+9. 
+10. from marshmallow import (
+11.     EXCLUDE,
+12.     INCLUDE,
+13.     RAISE,
+14.     Schema,
+15.     class_registry,
+16.     fields,
+17.     validate,
+18.     validates,
+19.     validates_schema,
+20. )
+21. from marshmallow.exceptions import (
+22.     RegistryError,
+23.     StringNotCollectionError,
+24.     ValidationError,
+25. )
+26. from tests.base import (
+27.     Blog,
+28.     BlogOnlySchema,
+29.     BlogSchema,
+30.     BlogSchemaExclude,
+31.     ExtendedUserSchema,
+32.     User,
+33.     UserExcludeSchema,
+34.     UserFloatStringSchema,
+35.     UserIntSchema,
+36.     UserRelativeUrlSchema,
+37.     UserSchema,
+38.     mockjson,
+39. )
+40. 
+41. random.seed(1)
+42. 
+43. 
+44. def test_serializing_basic_object(user):
+45.     s = UserSchema()
+46.     data = s.dump(user)
+47.     assert data["name"] == user.name
+48.     assert math.isclose(data["age"], 42.3)
+49.     assert data["registered"]
+50. 
+51. 
+52. def test_serializer_dump(user):
+53.     s = UserSchema()
+54.     result = s.dump(user)
+55.     assert result["name"] == user.name
+56. 
+57. 
+58. def test_load_resets_errors():
+59.     class MySchema(Schema):
+60.         email = fields.Email()
+61. 
+62.     schema = MySchema()
+63.     with pytest.raises(ValidationError) as excinfo:
+64.         schema.load({"name": "Joe", "email": "notvalid"})
+65.     errors = excinfo.value.messages
+66.     assert len(errors["email"]) == 1
+67.     assert "Not a valid email address." in errors["email"][0]
+68.     with pytest.raises(ValidationError) as excinfo:
+69.         schema.load({"name": "Joe", "email": "__invalid"})
+70.     errors = excinfo.value.messages
+71.     assert len(errors["email"]) == 1
+72.     assert "Not a valid email address." in errors["email"][0]
+73. 
+74. 
+75. def test_load_validation_error_stores_input_data_and_valid_data():
+76.     def validator(val):
+77.         raise ValidationError("oops")
+78. 
+79.     class MySchema(Schema):
+80.         always_valid = fields.DateTime()
+81.         always_invalid = fields.Raw(validate=[validator])
+82. 
+83.     schema = MySchema()
+84.     input_data = {
+85.         "always_valid": dt.datetime.now(dt.timezone.utc).isoformat(),
+86.         "always_invalid": 24,
+87.     }
+88.     with pytest.raises(ValidationError) as excinfo:
+89.         schema.load(input_data)
+90.     err = excinfo.value
+91.     # err.data is the raw input data
+92.     assert err.data == input_data
+93.     assert isinstance(err.valid_data, dict)
+94.     assert "always_valid" in err.valid_data
+95.     # err.valid_data contains valid, deserialized data
+96.     assert isinstance(err.valid_data["always_valid"], dt.datetime)
+97.     # excludes invalid data
+98.     assert "always_invalid" not in err.valid_data
+99. 
+100. 
+101. def test_load_resets_error_fields():
+102.     class MySchema(Schema):
+103.         email = fields.Email()
+104.         name = fields.Str()
+105. 
+106.     schema = MySchema()
+107.     with pytest.raises(ValidationError) as excinfo:
+108.         schema.load({"name": "Joe", "email": "not-valid"})
+109.     exc = excinfo.value
+110.     assert isinstance(exc.messages, dict)
+111.     assert len(exc.messages.keys()) == 1
+112. 
+113.     with pytest.raises(ValidationError) as excinfo:
+114.         schema.load({"name": 12, "email": "mick@stones.com"})
+115.     exc = excinfo.value
+116. 
+117. 
+118. def test_errored_fields_do_not_appear_in_output():
+119.     class MyField(fields.Field[int]):
+120.         # Make sure validation fails during serialization
+121.         def _serialize(self, value, attr, obj, **kwargs):
+122.             raise ValidationError("oops")
+123. 
+124.     def validator(val):
+125.         raise ValidationError("oops")
+126. 
+127.     class MySchema(Schema):
+128.         foo = MyField(validate=validator)
+129. 
+130.     sch = MySchema()
+131.     with pytest.raises(ValidationError) as excinfo:
+132.         sch.load({"foo": 2})
+133.     data, errors = excinfo.value.valid_data, excinfo.value.messages
+134. 
+135.     assert "foo" in errors
+136.     assert isinstance(data, dict)
+137.     assert "foo" not in data
+138. 
+139. 
+140. def test_load_many_stores_error_indices():
+141.     s = UserSchema()
+142.     data = [
+143.         {"name": "Mick", "email": "mick@stones.com"},
+144.         {"name": "Keith", "email": "invalid-email", "homepage": "invalid-homepage"},
+145.     ]
+146.     with pytest.raises(ValidationError) as excinfo:
+147.         s.load(data, many=True)
+148.     errors = excinfo.value.messages
+149.     assert 0 not in errors
+150.     assert 1 in errors
+151.     assert "email" in errors[1]
+152.     assert "homepage" in errors[1]
+153. 
+154. 
+155. def test_dump_many():
+156.     s = UserSchema()
+157.     u1, u2 = User("Mick"), User("Keith")
+158.     data = s.dump([u1, u2], many=True)
+159.     assert len(data) == 2
+160.     assert data[0] == s.dump(u1)
+161. 
+162. 
+163. def test_multiple_errors_can_be_stored_for_a_given_index():
+164.     class MySchema(Schema):
+165.         foo = fields.Str(validate=validate.Length(min=4))
+166.         bar = fields.Int(validate=validate.Range(min=4))
+167. 
+168.     sch = MySchema()
+169.     valid = {"foo": "loll", "bar": 42}
+170.     invalid = {"foo": "lol", "bar": 3}
+171.     errors = sch.validate([valid, invalid], many=True)
+172. 
+173.     assert 1 in errors
+174.     assert len(errors[1]) == 2
+175.     assert "foo" in errors[1]
+176.     assert "bar" in errors[1]
+177. 
+178. 
+179. def test_dump_returns_a_dict(user):
+180.     s = UserSchema()
+181.     result = s.dump(user)
+182.     assert type(result) is dict
+183. 
+184. 
+185. def test_dumps_returns_a_string(user):
+186.     s = UserSchema()
+187.     result = s.dumps(user)
+188.     assert type(result) is str
+189. 
+190. 
+191. def test_dumping_single_object_with_collection_schema(user):
+192.     s = UserSchema(many=True)
+193.     result = s.dump(user, many=False)
+194.     assert type(result) is dict
+195.     assert result == UserSchema().dump(user)
+196. 
+197. 
+198. def test_loading_single_object_with_collection_schema():
+199.     s = UserSchema(many=True)
+200.     in_data = {"name": "Mick", "email": "mick@stones.com"}
+201.     result = s.load(in_data, many=False)
+202.     assert type(result) is User
+203.     assert result.name == UserSchema().load(in_data).name
+204. 
+205. 
+206. def test_dumps_many():
+207.     s = UserSchema()
+208.     u1, u2 = User("Mick"), User("Keith")
+209.     json_result = s.dumps([u1, u2], many=True)
+210.     data = json.loads(json_result)
+211.     assert len(data) == 2
+212.     assert data[0] == s.dump(u1)
+213. 
+214. 
+215. def test_load_returns_an_object():
+216.     s = UserSchema()
+217.     result = s.load({"name": "Monty"})
+218.     assert type(result) is User
+219. 
+220. 
+221. def test_load_many():
+222.     s = UserSchema()
+223.     in_data = [{"name": "Mick"}, {"name": "Keith"}]
+224.     result = s.load(in_data, many=True)
+225.     assert type(result) is list
+226.     assert type(result[0]) is User
+227.     assert result[0].name == "Mick"
+228. 
+229. 
+230. @pytest.mark.parametrize("val", (None, False, 1, 1.2, object(), [], set(), "lol"))
+231. def test_load_invalid_input_type(val):
+232.     class Sch(Schema):
+233.         name = fields.Str()
+234. 
+235.     with pytest.raises(ValidationError) as e:
+236.         Sch().load(val)
+237.     assert e.value.messages == {"_schema": ["Invalid input type."]}
+238.     assert e.value.valid_data == {}
+239. 
+240. 
+241. # regression test for https://github.com/marshmallow-code/marshmallow/issues/906
+242. @pytest.mark.parametrize("val", (None, False, 1, 1.2, object(), {}, {"1": 2}, "lol"))
+243. def test_load_many_invalid_input_type(val):
+244.     class Sch(Schema):
+245.         name = fields.Str()
+246. 
+247.     with pytest.raises(ValidationError) as e:
+248.         Sch(many=True).load(val)
+249.     assert e.value.messages == {"_schema": ["Invalid input type."]}
+250.     assert e.value.valid_data == []
+251. 
+252. 
+253. @pytest.mark.parametrize("val", ([], tuple()))
+254. def test_load_many_empty_collection(val):
+255.     class Sch(Schema):
+256.         name = fields.Str()
+257. 
+258.     assert Sch(many=True).load(val) == []
+259. 
+260. 
+261. @pytest.mark.parametrize("val", (False, 1, 1.2, object(), {}, {"1": 2}, "lol"))
+262. def test_load_many_in_nested_invalid_input_type(val):
+263.     class Inner(Schema):
+264.         name = fields.String()
+265. 
+266.     class Outer(Schema):
+267.         list1 = fields.List(fields.Nested(Inner))
+268.         list2 = fields.Nested(Inner, many=True)
+269. 
+270.     with pytest.raises(ValidationError) as e:
+271.         Outer().load({"list1": val, "list2": val})
+272.     # TODO: Error messages should be identical (#779)
+273.     assert e.value.messages == {
+274.         "list1": ["Not a valid list."],
+275.         "list2": ["Invalid type."],
+276.     }
+277. 
+278. 
+279. @pytest.mark.parametrize("val", ([], tuple()))
+280. def test_load_many_in_nested_empty_collection(val):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py (lines 1040-1110)
+
+<details>
+<summary>71 lines</summary>
+
+```
+1040.         dump_data_keys = [
+1041.             field_obj.data_key if field_obj.data_key is not None else name
+1042.             for name, field_obj in dump_fields.items()
+1043.         ]
+1044.         if len(dump_data_keys) != len(set(dump_data_keys)):
+1045.             data_keys_duplicates = {
+1046.                 x for x in dump_data_keys if dump_data_keys.count(x) > 1
+1047.             }
+1048.             raise ValueError(
+1049.                 "The data_key argument for one or more fields collides "
+1050.                 "with another field's name or data_key argument. "
+1051.                 "Check the following field names and "
+1052.                 f"data_key arguments: {list(data_keys_duplicates)}"
+1053.             )
+1054.         load_attributes = [obj.attribute or name for name, obj in load_fields.items()]
+1055.         if len(load_attributes) != len(set(load_attributes)):
+1056.             attributes_duplicates = {
+1057.                 x for x in load_attributes if load_attributes.count(x) > 1
+1058.             }
+1059.             raise ValueError(
+1060.                 "The attribute argument for one or more fields collides "
+1061.                 "with another field's name or attribute argument. "
+1062.                 "Check the following field names and "
+1063.                 f"attribute arguments: {list(attributes_duplicates)}"
+1064.             )
+1065. 
+1066.         self.fields = fields_dict
+1067.         self.dump_fields = dump_fields
+1068.         self.load_fields = load_fields
+1069. 
+1070.     def on_bind_field(self, field_name: str, field_obj: Field) -> None:
+1071.         """Hook to modify a field when it is bound to the `Schema <marshmallow.Schema>`.
+1072. 
+1073.         No-op by default.
+1074.         """
+1075.         return
+1076. 
+1077.     def _bind_field(self, field_name: str, field_obj: Field) -> None:
+1078.         """Bind field to the schema, setting any necessary attributes on the
+1079.         field (e.g. parent and name).
+1080. 
+1081.         Also set field load_only and dump_only values if field_name was
+1082.         specified in `class Meta <marshmallow.Schema.Meta>`.
+1083.         """
+1084.         if field_name in self.load_only:
+1085.             field_obj.load_only = True
+1086.         if field_name in self.dump_only:
+1087.             field_obj.dump_only = True
+1088.         # Apply field name converter before binding so that on_bind_field
+1089.         # sees the converted data_key
+1090.         if self.opts.field_name_converter is not None:
+1091.             field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(
+1092.                 field_name
+1093.             )
+1094.         self.on_bind_field(field_name, field_obj)
+1095.         field_obj._bind_to_schema(field_name, self)
+1096. 
+1097.     def _invoke_dump_processors(
+1098.         self, tag: str, data, *, many: bool, original_data=None
+1099.     ):
+1100.         # The pass_collection post-dump processors may do things like add an envelope, so
+1101.         # invoke those after invoking the non-pass_collection processors which will expect
+1102.         # to get a list of items.
+1103.         data = self._invoke_processors(
+1104.             tag,
+1105.             pass_collection=False,
+1106.             data=data,
+1107.             many=many,
+1108.             original_data=original_data,
+1109.         )
+1110.         return self._invoke_processors(
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/fields.py (lines 210-430)
+
+<details>
+<summary>221 lines</summary>
+
+```
+210.         error_messages: types.ErrorMessages | None = None,
+211.         metadata: typing.Mapping[str, typing.Any] | None = None,
+212.     ) -> None:
+213.         self.dump_default = dump_default
+214.         self.load_default = load_default
+215. 
+216.         self.attribute = attribute
+217.         self.data_key = data_key
+218.         self.validate = validate
+219.         self.validators = self._normalize_processors(validate, param="validate")
+220.         self.pre_load = self._normalize_processors(pre_load, param="pre_load")
+221.         self.post_load = self._normalize_processors(post_load, param="post_load")
+222. 
+223.         # If allow_none is None and load_default is None
+224.         # None should be considered valid by default
+225.         self.allow_none = load_default is None if allow_none is None else allow_none
+226.         self.load_only = load_only
+227.         self.dump_only = dump_only
+228.         if required is True and load_default is not missing_:
+229.             raise ValueError("'load_default' must not be set for required fields.")
+230.         self.required = required
+231. 
+232.         metadata = metadata or {}
+233.         self.metadata = metadata
+234.         # Collect default error message from self and parent classes
+235.         messages: types.ErrorMessages = {}
+236.         for cls in reversed(self.__class__.__mro__):
+237.             messages.update(getattr(cls, "default_error_messages", {}))
+238.         messages.update(error_messages or {})
+239.         self.error_messages = messages
+240. 
+241.         self.parent: Field | Schema | None = None
+242.         self.name: str | None = None
+243.         self.root: Schema | None = None
+244. 
+245.     def __repr__(self) -> str:
+246.         return (
+247.             f"<fields.{self.__class__.__name__}(dump_default={self.dump_default!r}, "
+248.             f"attribute={self.attribute!r}, "
+249.             f"validate={self.validate}, required={self.required}, "
+250.             f"load_only={self.load_only}, dump_only={self.dump_only}, "
+251.             f"load_default={self.load_default}, allow_none={self.allow_none}, "
+252.             f"error_messages={self.error_messages})>"
+253.         )
+254. 
+255.     def __deepcopy__(self, memo):
+256.         return copy.copy(self)
+257. 
+258.     def get_value(
+259.         self,
+260.         obj: typing.Any,
+261.         attr: str,
+262.         accessor: (
+263.             typing.Callable[[typing.Any, str, typing.Any], typing.Any] | None
+264.         ) = None,
+265.         default: typing.Any = missing_,
+266.     ) -> _InternalT:
+267.         """Return the value for a given key from an object.
+268. 
+269.         :param obj: The object to get the value from.
+270.         :param attr: The attribute/key in `obj` to get the value from.
+271.         :param accessor: A callable used to retrieve the value of `attr` from
+272.             the object `obj`. Defaults to `marshmallow.utils.get_value`.
+273.         """
+274.         accessor_func = accessor or utils.get_value
+275.         check_key = attr if self.attribute is None else self.attribute
+276.         return accessor_func(obj, check_key, default)
+277. 
+278.     def _validate(self, value: typing.Any) -> None:
+279.         """Perform validation on ``value``. Raise a :exc:`ValidationError` if validation
+280.         does not succeed.
+281.         """
+282.         self._validate_all(value)
+283. 
+284.     @property
+285.     def _validate_all(self) -> typing.Callable[[typing.Any], None]:
+286.         return And(*self.validators)
+287. 
+288.     def make_error(self, key: str, **kwargs) -> ValidationError:
+289.         """Helper method to make a `ValidationError` with an error message
+290.         from ``self.error_messages``.
+291.         """
+292.         try:
+293.             msg = self.error_messages[key]
+294.         except KeyError as error:
+295.             class_name = self.__class__.__name__
+296.             message = (
+297.                 f"ValidationError raised by `{class_name}`, but error key `{key}` does "
+298.                 "not exist in the `error_messages` dictionary."
+299.             )
+300.             raise AssertionError(message) from error
+301.         if isinstance(msg, (str, bytes)):
+302.             msg = msg.format(**kwargs)
+303.         return ValidationError(msg)
+304. 
+305.     def _validate_missing(self, value: typing.Any) -> None:
+306.         """Validate missing values. Raise a :exc:`ValidationError` if
+307.         `value` should be considered missing.
+308.         """
+309.         if value is missing_ and self.required:
+310.             raise self.make_error("required")
+311.         if value is None and not self.allow_none:
+312.             raise self.make_error("null")
+313. 
+314.     def serialize(
+315.         self,
+316.         attr: str,
+317.         obj: typing.Any,
+318.         accessor: (
+319.             typing.Callable[[typing.Any, str, typing.Any], typing.Any] | None
+320.         ) = None,
+321.         **kwargs,
+322.     ):
+323.         """Pulls the value for the given key from the object, applies the
+324.         field's formatting and returns the result.
+325. 
+326.         :param attr: The attribute/key to get from the object.
+327.         :param obj: The object to access the attribute/key from.
+328.         :param accessor: Function used to access values from ``obj``.
+329.         :param kwargs: Field-specific keyword arguments.
+330.         """
+331.         if self._CHECK_ATTRIBUTE:
+332.             value = self.get_value(obj, attr, accessor=accessor)
+333.             if value is missing_:
+334.                 default = self.dump_default
+335.                 value = default() if callable(default) else default
+336.             if value is missing_:
+337.                 return value
+338.         else:
+339.             value = None
+340.         return self._serialize(value, attr, obj, **kwargs)
+341. 
+342.     # If value is None, None may be returned
+343.     @typing.overload
+344.     def deserialize(
+345.         self,
+346.         value: None,
+347.         attr: str | None = None,
+348.         data: typing.Mapping[str, typing.Any] | None = None,
+349.         **kwargs,
+350.     ) -> None | _InternalT: ...
+351. 
+352.     # If value is not None, internal type is returned
+353.     @typing.overload
+354.     def deserialize(
+355.         self,
+356.         value: typing.Any,
+357.         attr: str | None = None,
+358.         data: typing.Mapping[str, typing.Any] | None = None,
+359.         **kwargs,
+360.     ) -> _InternalT: ...
+361. 
+362.     def deserialize(
+363.         self,
+364.         value: typing.Any,
+365.         attr: str | None = None,
+366.         data: typing.Mapping[str, typing.Any] | None = None,
+367.         **kwargs,
+368.     ) -> _InternalT | None:
+369.         """Deserialize ``value``.
+370. 
+371.         :param value: The value to deserialize.
+372.         :param attr: The attribute/key in `data` to deserialize.
+373.         :param data: The raw input data passed to `Schema.load <marshmallow.Schema.load>`.
+374.         :param kwargs: Field-specific keyword arguments.
+375.         :raise ValidationError: If an invalid value is passed or if a required value
+376.             is missing.
+377.         """
+378.         # Validate required fields, deserialize, then validate
+379.         # deserialized value
+380.         self._validate_missing(value)
+381.         if value is missing_:
+382.             _miss = self.load_default
+383.             return _miss() if callable(_miss) else _miss
+384. 
+385.         # Apply pre_load functions
+386.         for func in self.pre_load:
+387.             value = func(value)
+388. 
+389.         if self.allow_none and value is None:
+390.             return None
+391. 
+392.         output = self._deserialize(value, attr, data, **kwargs)
+393.         # Apply validators
+394.         self._validate(output)
+395. 
+396.         # Apply post_load functions
+397.         for func in self.post_load:
+398.             output = func(output)
+399.         return output
+400. 
+401.     # Methods for concrete classes to override.
+402. 
+403.     def _bind_to_schema(self, field_name: str, parent: Schema | Field) -> None:
+404.         """Update field with values from its parent schema. Called by
+405.                 `Schema._bind_field <marshmallow.Schema._bind_field>`.
+406. 
+407.         :param field_name: Field name set in schema.
+408.         :param parent: Parent object.
+409.         """
+410.         self.parent = self.parent or parent
+411.         self.name = self.name or field_name
+412.         self.root = self.root or (
+413.             self.parent.root if isinstance(self.parent, Field) else self.parent
+414.         )
+415. 
+416.     def _serialize(
+417.         self, value: _InternalT | None, attr: str | None, obj: typing.Any, **kwargs
+418.     ) -> typing.Any:
+419.         """Serializes ``value`` to a basic Python datatype. Noop by default.
+420.         Concrete :class:`Field` classes should implement this method.
+421. 
+422.         Example: ::
+423. 
+424.             class TitleCase(Field):
+425.                 def _serialize(self, value, attr, obj, **kwargs):
+426.                     if not value:
+427.                         return ""
+428.                     return str(value).title()
+429. 
+430.         :param value: The value to be serialized.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "test_.*on_bind_field|on_bind_field",
+  "path": "/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 100
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py:336:def test_on_bind_field_hook():
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py:340:        def on_bind_field(self, field_name, field_obj):
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py:348:def test_nested_on_bind_field_hook():
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py:353:            def on_bind_field(self, field_name, field_obj):
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py:552:        def on_bind_field(self, field_name, field_obj):
+```
+
+
+---
+
+<sub>⏱️ 35s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py (lines 320-380)
+
+<details>
+<summary>61 lines</summary>
+
+```
+320. 
+321.     data = UserSchema().dump(None)
+322.     assert data == {"id": "no-id"}
+323. 
+324. 
+325. def test_default_many_symmetry():
+326.     """The dump/load(s) methods should all default to the many value of the schema."""
+327.     s_many = UserSchema(many=True, only=("name",))
+328.     s_single = UserSchema(only=("name",))
+329.     u1, u2 = User("King Arthur"), User("Sir Lancelot")
+330.     s_single.load(s_single.dump(u1))
+331.     s_single.loads(s_single.dumps(u1))
+332.     s_many.load(s_many.dump([u1, u2]))
+333.     s_many.loads(s_many.dumps([u1, u2]))
+334. 
+335. 
+336. def test_on_bind_field_hook():
+337.     class MySchema(Schema):
+338.         foo = fields.Str()
+339. 
+340.         def on_bind_field(self, field_name, field_obj):
+341.             assert field_obj.parent is self
+342.             field_obj.metadata["fname"] = field_name
+343. 
+344.     schema = MySchema()
+345.     assert schema.fields["foo"].metadata["fname"] == "foo"
+346. 
+347. 
+348. def test_nested_on_bind_field_hook():
+349.     class MySchema(Schema):
+350.         class NestedSchema(Schema):
+351.             bar = fields.Str()
+352. 
+353.             def on_bind_field(self, field_name, field_obj):
+354.                 assert field_obj.parent is self
+355.                 field_obj.metadata["fname"] = field_name
+356. 
+357.         foo = fields.Nested(NestedSchema)
+358. 
+359.     schema = MySchema()
+360.     foo_field = schema.fields["foo"]
+361.     assert isinstance(foo_field, fields.Nested)
+362.     assert foo_field.schema.fields["bar"].metadata["fname"] == "bar"
+363. 
+364. 
+365. class TestValidate:
+366.     def test_validate_raises_with_errors_dict(self):
+367.         s = UserSchema()
+368.         errors = s.validate({"email": "bad-email", "name": "Valid Name"})
+369.         assert type(errors) is dict
+370.         assert "email" in errors
+371.         assert "name" not in errors
+372. 
+373.         valid_data = {"name": "Valid Name", "email": "valid@email.com"}
+374.         errors = s.validate(valid_data)
+375.         assert errors == {}
+376. 
+377.     def test_validate_many(self):
+378.         s = UserSchema(many=True)
+379.         in_data = [
+380.             {"name": "Valid Name", "email": "validemail@hotmail.com"},
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 35s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py (lines 520-575)
+
+<details>
+<summary>56 lines</summary>
+
+```
+520. 
+521. def test_as_string():
+522.     u = User("John", age=42.3)
+523.     serialized = UserFloatStringSchema().dump(u)
+524.     assert type(serialized["age"]) is str
+525.     assert math.isclose(float(serialized["age"]), 42.3)
+526. 
+527. 
+528. def test_method_field(serialized_user):
+529.     assert serialized_user["is_old"] is False
+530.     u = User("Joe", age=81)
+531.     assert UserSchema().dump(u)["is_old"] is True
+532. 
+533. 
+534. def test_function_field(serialized_user, user):
+535.     assert serialized_user["lowername"] == user.name.lower()
+536. 
+537. 
+538. def test_fields_must_be_declared_as_instances(user):
+539.     with pytest.raises(
+540.         TypeError, match='Field for "name" must be declared as a Field instance'
+541.     ):
+542. 
+543.         class BadUserSchema(Schema):
+544.             name = fields.String
+545. 
+546. 
+547. # regression test
+548. def test_bind_field_does_not_swallow_typeerror():
+549.     class MySchema(Schema):
+550.         name = fields.Str()
+551. 
+552.         def on_bind_field(self, field_name, field_obj):
+553.             raise TypeError("boom")
+554. 
+555.     with pytest.raises(TypeError, match="boom"):
+556.         MySchema()
+557. 
+558. 
+559. def test_serializing_generator():
+560.     users = [User("Foo"), User("Bar")]
+561.     user_gen = (u for u in users)
+562.     s = UserSchema(many=True).dump(user_gen)
+563.     assert len(s) == 2
+564.     assert s[0] == UserSchema().dump(users[0])
+565. 
+566. 
+567. def test_serializing_empty_list_returns_empty_list():
+568.     assert UserSchema(many=True).dump([]) == []
+569. 
+570. 
+571. def test_serializing_dict():
+572.     user = {
+573.         "name": "foo",
+574.         "email": "foo@bar.com",
+575.         "age": 42,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### 💬 Copilot
+
+I found the ordering bug: the hook is firing before the field is fully attached to the schema. I’m adding a narrow repro and patching that path.
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py\n@@\n def test_nested_on_bind_field_hook():\n     class MySchema(Schema):\n         class NestedSchema(Schema):\n             bar = fields.Str()\n@@\n     assert isinstance(foo_field, fields.Nested)\n     assert foo_field.schema.fields[\"bar\"].metadata[\"fname\"] == \"bar\"\n \n \n+def test_on_bind_field_receives_bound_field_state():\n+    bound_state = {}\n+\n+    class MySchema(Schema):\n+        foo = fields.Str()\n+\n+        def on_bind_field(self, field_name, field_obj):\n+            bound_state[\"field_name\"] = field_name\n+            bound_state[\"parent\"] = field_obj.parent\n+            bound_state[\"name\"] = field_obj.name\n+            bound_state[\"root\"] = field_obj.root\n+\n+    schema = MySchema()\n+    assert bound_state == {\n+        \"field_name\": \"foo\",\n+        \"parent\": schema,\n+        \"name\": \"foo\",\n+        \"root\": schema,\n+    }\n+\n+\n class TestValidate:\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/tests/test_schema.py
+```
+
+
+---
+
+<sub>⏱️ 57s</sub>
+
+### ✅ `sql`
+
+**Track repro progress**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Track repro progress",
+  "query": "UPDATE todos SET status = 'done', updated_at = CURRENT_TIMESTAMP WHERE id = 'investigate-bind-hook';\nUPDATE todos SET status = 'in_progress', updated_at = CURRENT_TIMESTAMP WHERE id = 'fix-bind-order';"
+}
+```
+
+</details>
+
+<details>
+<summary>5 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. UPDATE
+   1 row(s) updated.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 58s</sub>
+
+### ✅ `bash`
+
+**Run failing bind-hook repro tests**
+
+$ docker exec bugbash-ae0e816f bash -lc "cd /repo && python3 -m pytest tests/test_schema.py::test_on_bind_field_receives_bound_field_state tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+
+<details>
+<summary>41 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+tests/test_schema.py::test_on_bind_field_receives_bound_field_state FAILED
+
+=================================== FAILURES ===================================
+________________ test_on_bind_field_receives_bound_field_state _________________
+
+    def test_on_bind_field_receives_bound_field_state():
+        bound_state = {}
+    
+        class MySchema(Schema):
+            foo = fields.Str()
+    
+            def on_bind_field(self, field_name, field_obj):
+                bound_state["field_name"] = field_name
+                bound_state["parent"] = field_obj.parent
+                bound_state["name"] = field_obj.name
+                bound_state["root"] = field_obj.root
+    
+        schema = MySchema()
+>       assert bound_state == {
+            "field_name": "foo",
+            "parent": schema,
+            "name": "foo",
+            "root": schema,
+        }
+E       AssertionError: assert {'field_name'... 'root': None} == {'field_name'...(many=False)>}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'root': None} != {'root': <MySchema(many=False)>}
+E         {'name': None} != {'name': 'foo'}
+E         {'parent': None} != {'parent': <MySchema(many=False)>}
+E         ...
+E         
+E         ...Full output truncated (12 lines hidden), use '-vv' to show
+
+tests/test_schema.py:378: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_schema.py::test_on_bind_field_receives_bound_field_state - ...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.35s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 4s</sub>
+
+### 💬 Copilot
+
+The repro is now concrete; I’m flipping the bind sequence so the hook sees a fully attached field.
+
+---
+
+<sub>⏱️ 1m 4s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py\n@@\n         # Apply field name converter before binding so that on_bind_field\n         # sees the converted data_key\n         if self.opts.field_name_converter is not None:\n             field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(\n                 field_name\n             )\n-        self.on_bind_field(field_name, field_obj)\n         field_obj._bind_to_schema(field_name, self)\n+        self.on_bind_field(field_name, field_obj)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-bf2855e1_goldeneye_1b_q2dq9/repo/src/marshmallow/schema.py
+```
+
+
+---
+
+<sub>⏱️ 1m 8s</sub>
+
+### ✅ `sql`
+
+**Track validation progress**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Track validation progress",
+  "query": "UPDATE todos SET status = 'in_progress', updated_at = CURRENT_TIMESTAMP WHERE id = 'validate-fix';"
+}
+```
+
+</details>
+
+```
+1 row(s) updated.
+```
+
+
+---
+
+<sub>⏱️ 1m 9s</sub>
+
+### ✅ `bash`
+
+**Run bind-hook tests after fix**
+
+$ docker exec bugbash-ae0e816f bash -lc "cd /repo && python3 -m pytest tests/test_schema.py::test_on_bind_field_receives_bound_field_state tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 3 items
+
+tests/test_schema.py::test_on_bind_field_receives_bound_field_state PASSED
+tests/test_schema.py::test_nested_on_bind_field_hook PASSED
+tests/test_schema.py::test_on_bind_field_hook PASSED
+
+============================== 3 passed in 0.04s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 21s</sub>
+
+### 💬 Copilot
+
+The fix is holding; I’m cleaning out the temporary repro so the final patch stays source-only.
+
+---
+
+<sub>⏱️ 1m 21s</sub>
+
+### ✅ `bash`
+
+**Revert temp test and show remaining diff**
+
+$ git checkout -- tests/test_schema.py && git --no-pager diff --stat
+
+```
+src/marshmallow/schema.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 21s</sub>
+
+### ✅ `sql`
+
+**Mark fix done**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Mark fix done",
+  "query": "UPDATE todos SET status = 'done', updated_at = CURRENT_TIMESTAMP WHERE id = 'fix-bind-order';"
+}
+```
+
+</details>
+
+```
+1 row(s) updated.
+```
+
+
+---
+
+<sub>⏱️ 1m 30s</sub>
+
+### ✅ `bash`
+
+**Run final schema validation tests**
+
+$ docker exec bugbash-ae0e816f bash -lc "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs && python3 -m pytest tests/test_schema.py -q"
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_schema.py::test_nested_on_bind_field_hook PASSED
+tests/test_schema.py::test_on_bind_field_hook PASSED
+
+============================== 2 passed in 0.29s ===============================
+........................................................................ [ 35%]
+........................................................................ [ 70%]
+...........................................................              [100%]
+203 passed in 0.46s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### 💬 Copilot
+
+Everything is green now; I’m extracting the final minimal patch for handoff.
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### ✅ `sql`
+
+**Complete validation todo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Complete validation todo",
+  "query": "UPDATE todos SET status = 'done', updated_at = CURRENT_TIMESTAMP WHERE id = 'validate-fix';\nSELECT id, status FROM todos ORDER BY id;"
+}
+```
+
+</details>
+
+<details>
+<summary>10 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. SELECT
+   3 row(s) returned:
+   
+   | id | status |
+   | --- | --- |
+   | fix-bind-order | done |
+   | investigate-bind-hook | done |
+   | validate-fix | done |
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### ✅ `bash`
+
+**Show final code patch**
+
+$ git --no-pager diff -- src/marshmallow/schema.py
+
+<details>
+<summary>14 lines</summary>
+
+```diff
+diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py
+index a5a4521..e718609 100644
+--- a/src/marshmallow/schema.py
++++ b/src/marshmallow/schema.py
+@@ -1091,8 +1091,8 @@ class Schema(metaclass=SchemaMeta):
+             field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(
+                 field_name
+             )
+-        self.on_bind_field(field_name, field_obj)
+         field_obj._bind_to_schema(field_name, self)
++        self.on_bind_field(field_name, field_obj)
+ 
+     def _invoke_dump_processors(
+         self, tag: str, data, *, many: bool, original_data=None
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 43s</sub>
+
+### 💬 Copilot
+
+Fixed the binding regression in `src/marshmallow/schema.py`: `Schema._bind_field` now calls `field_obj._bind_to_schema(...)` **before** `on_bind_field(...)`. That restores the expected contract so `field_obj.parent`, `field_obj.name`, and `field_obj.root` are populated when the hook runs, including for nested schemas.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
