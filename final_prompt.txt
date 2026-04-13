@@ -1,0 +1,73 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo  (read & edit files here)
+- Docker container: bugbash-0ffdbff3  (test here, repo mounted at /repo)
+
+## Problem Statement
+After upgrading marshmallow to the latest version, my custom schema that uses `on_bind_field` to set up field metadata based on the parent schema is now broken.
+
+I have a schema like this:
+
+```python
+from marshmallow import Schema, fields
+
+class MySchema(Schema):
+    name = fields.Str()
+    email = fields.Email()
+
+    def on_bind_field(self, field_name, field_obj):
+        # Tag each field with which schema it belongs to
+        field_obj.metadata = {
+            **field_obj.metadata,
+            'owner': field_obj.parent.__class__.__name__
+        }
+```
+
+This was working fine before the upgrade. Now I get an `AttributeError` because `field_obj.parent` is `None` inside the `on_bind_field` hook. I rely on `parent` being available there so I can make decisions based on the schema that owns the field.
+
+Similarly, `field_obj.name` and `field_obj.root` are also `None` when `on_bind_field` is called, which breaks a few other patterns I had.
+
+I'm not sure what changed, but it seems like the field isn't fully "connected" to the schema by the time `on_bind_field` fires anymore. Maybe something changed in the initialization order? Or maybe it's a Python version thing — I'm on 3.10.
+
+This is a pretty fundamental contract that I think many users depend on. The docs say `on_bind_field` is a hook to modify a field when it is bound to the schema, so I'd expect the field to actually be bound (with parent set) at that point.
+
+Environment:
+- marshmallow latest (just upgraded)
+- Python 3.10.12
+- Ubuntu 22.04
+
+## Setup (if needed)
+```bash
+docker exec bugbash-0ffdbff3 bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-0ffdbff3 bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-0ffdbff3 bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-bf2855e1_gpt-5.4_hdeqi5ww/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
