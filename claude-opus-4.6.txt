@@ -1,0 +1,502 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `381cf63e-3bc9-44e5-9373-90e246cfacb2`  
+> - **Started:** 4/13/2026, 6:03:21 AM  
+> - **Duration:** 1m 18s  
+> - **Exported:** 4/13/2026, 6:04:39 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_841d6254.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `bash`
+
+**Read task instructions**
+
+$ cat /tmp/prompt_841d6254.txt
+
+<details>
+<summary>58 lines</summary>
+
+````
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: marshmallow-code/marshmallow
+- Local repo: /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo  (read & edit files here)
+- Docker container: bugbash-19129f0f  (test here, repo mounted at /repo)
+
+## Problem Statement
+After upgrading marshmallow to the latest version, my custom schema that uses `on_bind_field` to set up field metadata based on the parent schema is now broken.
+
+I have a schema like this:
+
+```python
+from marshmallow import Schema, fields
+
+class MySchema(Schema):
+    name = fields.Str()
+    email = fields.Email()
+
+    def on_bind_field(self, field_name, field_obj):
+        # Tag each field with which schema it belongs to
+        field_obj.metadata = {
+            **field_obj.metadata,
+            'owner': field_obj.parent.__class__.__name__
+        }
+```
+
+This was working fine before the upgrade. Now I get an `AttributeError` because `field_obj.parent` is `None` inside the `on_bind_field` hook. I rely on `parent` being available there so I can make decisions based on the schema that owns the field.
+
+Similarly, `field_obj.name` and `field_obj.root` are also `None` when `on_bind_field` is called, which breaks a few other patterns I had.
+
+I'm not sure what changed, but it seems like the field isn't fully "connected" to the schema by the time `on_bind_field` fires anymore. Maybe something changed in the initialization order? Or maybe it's a Python version thing — I'm on 3.10.
+
+This is a pretty fundamental contract that I think many users depend on. The docs say `on_bind_field` is a hook to modify a field when it is bound to the schema, so I'd expect the field to actually be bound (with parent set) at that point.
+
+Environment:
+- marshmallow latest (just upgraded)
+- Python 3.10.12
+- Ubuntu 22.04
+
+## Setup (if needed)
+```bash
+docker exec bugbash-19129f0f bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
+<exited with exit code 0>
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `bash`
+
+**Check recent commits**
+
+$ cd /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo && git --no-pager log --oneline -10
+
+```
+35f1d7d (HEAD -> main) Buggy baseline (mutation applied)
+55d072a Initial commit
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src**
+
+"on_bind_field" (/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src)
+
+```
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py
+```
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests**
+
+"on_bind_field" (/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests)
+
+```
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py
+```
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py**
+
+"on_bind_field|_bind_field|\.parent|\.name|\.root" (/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py)
+
+<details>
+<summary>36 matches</summary>
+
+```
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1027-        fields_dict = self.dict_class()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1028-        for field_name in field_names:
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1029-            field_obj = self.declared_fields[field_name]
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py:1030:            self._bind_field(field_name, field_obj)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1031-            fields_dict[field_name] = field_obj
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1032-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1033-        load_fields, dump_fields = self.dict_class(), self.dict_class()
+--
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1067-        self.dump_fields = dump_fields
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1068-        self.load_fields = load_fields
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1069-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py:1070:    def on_bind_field(self, field_name: str, field_obj: Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1071-        """Hook to modify a field when it is bound to the `Schema <marshmallow.Schema>`.
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1072-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1073-        No-op by default.
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1074-        """
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1075-        return
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1076-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py:1077:    def _bind_field(self, field_name: str, field_obj: Field) -> None:
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1078-        """Bind field to the schema, setting any necessary attributes on the
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1079-        field (e.g. parent and name).
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1080-
+--
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1085-            field_obj.load_only = True
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1086-        if field_name in self.dump_only:
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1087-            field_obj.dump_only = True
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py:1088:        # Apply field name converter before binding so that on_bind_field
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1089-        # sees the converted data_key
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1090-        if self.opts.field_name_converter is not None:
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1091-            field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1092-                field_name
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1093-            )
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py:1094:        self.on_bind_field(field_name, field_obj)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1095-        field_obj._bind_to_schema(field_name, self)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1096-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py-1097-    def _invoke_dump_processors(
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py**
+
+"on_bind_field" (/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py)
+
+<details>
+<summary>60 matches</summary>
+
+```
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-326-    """The dump/load(s) methods should all default to the many value of the schema."""
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-327-    s_many = UserSchema(many=True, only=("name",))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-328-    s_single = UserSchema(only=("name",))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-329-    u1, u2 = User("King Arthur"), User("Sir Lancelot")
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-330-    s_single.load(s_single.dump(u1))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-331-    s_single.loads(s_single.dumps(u1))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-332-    s_many.load(s_many.dump([u1, u2]))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-333-    s_many.loads(s_many.dumps([u1, u2]))
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-334-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-335-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py:336:def test_on_bind_field_hook():
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-337-    class MySchema(Schema):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-338-        foo = fields.Str()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-339-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py:340:        def on_bind_field(self, field_name, field_obj):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-341-            assert field_obj.parent is self
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-342-            field_obj.metadata["fname"] = field_name
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-343-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-344-    schema = MySchema()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-345-    assert schema.fields["foo"].metadata["fname"] == "foo"
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-346-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-347-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py:348:def test_nested_on_bind_field_hook():
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-349-    class MySchema(Schema):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-350-        class NestedSchema(Schema):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-351-            bar = fields.Str()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-352-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py:353:            def on_bind_field(self, field_name, field_obj):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-354-                assert field_obj.parent is self
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-355-                field_obj.metadata["fname"] = field_name
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-356-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-357-        foo = fields.Nested(NestedSchema)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-358-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-359-    schema = MySchema()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-360-    foo_field = schema.fields["foo"]
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-361-    assert isinstance(foo_field, fields.Nested)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-362-    assert foo_field.schema.fields["bar"].metadata["fname"] == "bar"
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-363-
+--
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-542-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-543-        class BadUserSchema(Schema):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-544-            name = fields.String
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-545-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-546-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-547-# regression test
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-548-def test_bind_field_does_not_swallow_typeerror():
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-549-    class MySchema(Schema):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-550-        name = fields.Str()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-551-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py:552:        def on_bind_field(self, field_name, field_obj):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-553-            raise TypeError("boom")
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-554-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-555-    with pytest.raises(TypeError, match="boom"):
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-556-        MySchema()
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-557-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-558-
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-559-def test_serializing_generator():
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-560-    users = [User("Foo"), User("Bar")]
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-561-    user_gen = (u for u in users)
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/tests/test_schema.py-562-    s = UserSchema(many=True).dump(user_gen)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### 💬 Copilot
+
+I can see the bug. In `_bind_field`, `on_bind_field` is called on line 1094 *before* `field_obj._bind_to_schema` on line 1095. This means `parent`, `name`, and `root` aren't set yet when the hook fires.
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `bash`
+
+**Run tests to confirm failure**
+
+$ docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs 2>&1 | tail -20"
+
+<details>
+<summary>18 lines</summary>
+
+```
+self._init_fields()
+src/marshmallow/schema.py:1030: in _init_fields
+    self._bind_field(field_name, field_obj)
+src/marshmallow/schema.py:1094: in _bind_field
+    self.on_bind_field(field_name, field_obj)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <NestedSchema(many=False)>, field_name = 'bar'
+field_obj = <fields.String(dump_default=<marshmallow.missing>, attribute=None, validate=None, required=False, load_only=False, dum... 'validator_failed': 'Invalid value.', 'invalid': 'Not a valid string.', 'invalid_utf8': 'Not a valid utf-8 string.'})>
+
+    def on_bind_field(self, field_name, field_obj):
+>       assert field_obj.parent is self
+E       AssertionError: assert None is <NestedSchema(many=False)>
+E        +  where None = <fields.String(dump_default=<marshmallow.missing>, attribute=None, validate=None, required=False, load_only=False, dump_only=False, load_default=<marshmallow.missing>, allow_none=False, error_messages={'required': 'Missing data for required field.', 'null': 'Field may not be null.', 'validator_failed': 'Invalid value.', 'invalid': 'Not a valid string.', 'invalid_utf8': 'Not a valid utf-8 string.'})>.parent
+
+tests/test_schema.py:354: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_schema.py::test_nested_on_bind_field_hook - AssertionError:...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.42s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### 💬 Copilot
+
+Tests fail as expected. Now I'll fix by swapping the order so `_bind_to_schema` runs before `on_bind_field`:
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py.**
+
+/tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py
+
+```
+File /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo/src/marshmallow/schema.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `bash`
+
+**Run tests to confirm fix**
+
+$ docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/test_schema.py::test_nested_on_bind_field_hook tests/test_schema.py::test_on_bind_field_hook -xvs 2>&1 | tail -15"
+
+<details>
+<summary>10 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/test_schema.py::test_nested_on_bind_field_hook PASSED
+tests/test_schema.py::test_on_bind_field_hook PASSED
+
+============================== 2 passed in 0.04s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### 💬 Copilot
+
+Both tests pass. Let me run the full test suite to verify nothing is broken:
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/ -x --timeout=120 -q 2>&1 | tail -20"
+
+```
+ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]
+__main__.py: error: unrecognized arguments: --timeout=120
+  inifile: /repo/pyproject.toml
+  rootdir: /repo
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 8s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-19129f0f bash -c "cd /repo && python3 -m pytest tests/ -x -q 2>&1 | tail -10"
+
+<details>
+<summary>11 lines</summary>
+
+```
+........................................................................ [ 55%]
+........................................................................ [ 61%]
+........................................................................ [ 67%]
+........................................................................ [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 85%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+..........................                                               [100%]
+1178 passed in 2.41s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 13s</sub>
+
+### 💬 Copilot
+
+All 1178 tests pass. Now let me output the final patch:
+
+---
+
+<sub>⏱️ 1m 13s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-add-bf2855e1_claude-opus-4.6_2jgpvpq6/repo && git --no-pager diff
+
+<details>
+<summary>14 lines</summary>
+
+```diff
+diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py
+index a5a4521..e718609 100644
+--- a/src/marshmallow/schema.py
++++ b/src/marshmallow/schema.py
+@@ -1091,8 +1091,8 @@ class Schema(metaclass=SchemaMeta):
+             field_obj.data_key = field_obj.data_key or self.opts.field_name_converter(
+                 field_name
+             )
+-        self.on_bind_field(field_name, field_obj)
+         field_obj._bind_to_schema(field_name, self)
++        self.on_bind_field(field_name, field_obj)
+ 
+     def _invoke_dump_processors(
+         self, tag: str, data, *, many: bool, original_data=None
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 18s</sub>
+
+### 💬 Copilot
+
+**Fix:** Swapped the order of `_bind_to_schema` and `on_bind_field` in `Schema._bind_field()`. Now `field_obj._bind_to_schema(field_name, self)` runs first, setting `parent`, `name`, and `root` on the field, so they're available when the `on_bind_field` hook fires.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
